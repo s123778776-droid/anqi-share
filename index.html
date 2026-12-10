@@ -32,6 +32,19 @@
     #card.arrived { border: 3px solid var(--ok); }
     #card.ended { border: 3px solid var(--muted); }
     #card.error { border: 3px solid var(--bad); }
+    #card.sos {
+      background: #b71c1c; color: #fff; border: 3px solid #ffcdd2;
+    }
+    #card.sos .muted { color: #ffebee; }
+    body.sos-mode { background: #7f1010; }
+    #sos-banner {
+      display: none; position: absolute; left: 0; right: 0; top: 0; z-index: 3;
+      background: #b71c1c; color: #fff; text-align: center;
+      padding: 18px 12px 14px; font-size: 1.55rem; font-weight: 700;
+      box-shadow: 0 6px 20px rgba(0,0,0,.35);
+    }
+    body.sos-mode #sos-banner { display: block; }
+    body.sos-mode #card { top: 88px; }
     #recenter {
       display: none; position: absolute; right: 12px; bottom: 72px; z-index: 2;
       border: 0; border-radius: 999px; padding: 14px 18px; font-size: 1.05rem;
@@ -58,6 +71,7 @@
   <script>window.MOTONAV_SHARE_DB_URL = "https://tsai2-e8e2c-default-rtdb.asia-southeast1.firebasedatabase.app";</script>
 
   <div id="map"></div>
+  <div id="sos-banner">可能摔車，最後位置更新 --:--</div>
   <div id="card" class="error">
     <h1 id="title">讀取中…</h1>
     <p id="line1" class="muted"></p>
@@ -76,6 +90,7 @@
   const line2 = document.getElementById("line2");
   const line3 = document.getElementById("line3");
   const recenterBtn = document.getElementById("recenter");
+  const sosBanner = document.getElementById("sos-banner");
 
   let follow = true;
   let map = null;
@@ -178,6 +193,19 @@
     if (!p) return;
     const ageSec = Math.max(0, Math.round((now - (lastUpdateAt || p.ts)) / 1000));
     const ageMin = Math.max(1, Math.round(ageSec / 60));
+
+    if (p.status === "sos") {
+      document.body.classList.add("sos-mode");
+      sosBanner.textContent = "可能摔車，最後位置更新 " + fmtHm(p.ts || lastUpdateAt);
+      card.className = "sos";
+      title.textContent = "可能摔車";
+      line1.textContent = p.dest ? ("先前前往 " + p.dest) : "";
+      line2.textContent = remainText(p.remainM);
+      line3.textContent = "最後更新：" + ageSec + " 秒前";
+      line3.className = "muted";
+      return;
+    }
+    document.body.classList.remove("sos-mode");
 
     if (p.status === "arrived") {
       card.className = "arrived";
